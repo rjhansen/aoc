@@ -23,17 +23,18 @@ use std::{
 };
 
 fn main() -> io::Result<()> {
-    let stdin = io::stdin();
     let mut dict: HashMap<u32, u32> = HashMap::new();
 
     // This may be a quick one-off, but that's no reason to skip
     // basic input validation. Read standard input in one line at
     // a time, skipping over any line which can't be parsed into
     // an unsigned 32-bit integer.
-    for line in stdin.lock().lines() {
+    for line in io::stdin().lock().lines() {
         match line {
             Ok(foo) => match foo.parse::<u32>() {
-                Ok(num) => *dict.entry(num).or_insert(0) += 1,
+                Ok(num) => *dict.
+                    entry(num).
+                    or_insert(0) += 1,
                 Err(_) => {}
             },
             Err(_) => {}

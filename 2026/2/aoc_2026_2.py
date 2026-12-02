@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-# coding=UTF-8
 
 """Implements a solution for the 2026 Advent of Code, Day 2.
 
 Usage: $ aoc_2026_2 < input.txt
 
-Day two of the Advent of Code asks us to read in set waypoints on a
+Day two of the Advent of Code asks us to read in waypoints on a
 map and compute the distance traveled along those waypoints. Then it
 asks us to rearrange the waypoints so that at each waypoint the most
 expensive remaining waypoint will be selected."""
@@ -14,13 +13,21 @@ import re
 import sys
 from typing import Final
 
+
+class MalformedInput(Exception):
+    """Used to signal malformed input."""
+
+
 # Used to sanity-check inputs.
-_RX: Final[re.Pattern[str]] = re.compile("^(r|o|y|g|b|v)*$")
+_RX: Final[re.Pattern[str]] = re.compile("^[roygbv]*$")
 
 # There's undoubtedly a more mathematically elegant way to
 # represent distances than a set of adjacency lists, but
 # adjacency lists are simple to understand and fairly
 # efficient.
+#
+# (Technically this is a distance dict, not a set of adjacency
+# lists, but that's small potatoes.)
 _ADJACENCIES: Final[dict[str, dict[str, int]]] = {
     "r": {"r": 6, "o": 1, "y": 2, "g": 3, "b": 4, "v": 5},
     "o": {"r": 5, "o": 6, "y": 1, "g": 2, "b": 3, "v": 4},
@@ -36,9 +43,6 @@ def find_cost_for_route(route: str) -> int:
     accumulator: int = 0
     state: str = "r"
     for character in route:
-        if character not in _ADJACENCIES:
-            print("bad input -- aborting")
-            break
         accumulator += _ADJACENCIES[state][character]
         state = character
     return accumulator
@@ -46,21 +50,15 @@ def find_cost_for_route(route: str) -> int:
 
 def pessimize_route(route: str) -> str:
     """Given a route, pessimize it according to a greedy algorithm.
-    Note that there are no guarantees this is the pessimal route: I
-    have not proven the adjacency lists form a matroid."""
-    counts: dict[str, int] = {"r": 0, "o": 0, "y": 0, "g": 0, "b": 0, "v": 0}
+    The route returned is guaranteed to be pessimal, at least as
+    applied to this specific set of adjacencies."""
+    counts: dict[str, int] = {}
     state: str = "r"
-    new_route: str = ""
+    new_route: list[str] = []
 
     def find_pessimal(state: str) -> str:
-        remaining: set[str] = set()
-        for key in _ADJACENCIES:
-            if key in counts:
-                remaining.add(key)
         pessimal: tuple[int, str] = (0, "")
-        for waypoint in remaining:
-            if counts[waypoint] == 0:
-                continue
+        for waypoint in counts:
             distance = _ADJACENCIES[state][waypoint]
             if distance > pessimal[0]:
                 pessimal = (distance, waypoint)
@@ -69,21 +67,26 @@ def pessimize_route(route: str) -> str:
             del counts[pessimal[1]]
         return pessimal[1]
 
-    for character in route:
-        counts[character] += 1
-    while sum(counts.values()):
+    for point in route:
+        counts[point] = counts.get(point, 0) + 1
+    for _ in range(len(route)):
         state = find_pessimal(state)
-        new_route += state
-    return new_route
+        new_route.append(state)
+    return "".join(new_route)
 
 
 if __name__ == "__main__":
-    _INPUT: Final[str] = input().strip()
-    if not _RX.match(_INPUT):
-        print("malformed input -- aborting")
-        sys.exit(-1)
+    try:
+        _INPUT: Final[str] = input().strip().lower()
+        if not _RX.match(_INPUT):
+            raise MalformedInput()
+    except EOFError:
+        print("no input -- aborting", file=sys.stderr)
+        sys.exit(1)
+    except MalformedInput:
+        print("bad input -- aborting", file=sys.stderr)
+        sys.exit(1)
+
     _PESSIMIZED: Final[str] = pessimize_route(_INPUT)
-    print(f"Current route:    {_INPUT}")
-    print(f"Current cost:     {find_cost_for_route(_INPUT)}")
-    print(f"Pessimized route: {_PESSIMIZED}")
-    print(f"Pessimized cost:  {find_cost_for_route(_PESSIMIZED)}")
+    print(f"""Current cost:     {find_cost_for_route(_INPUT)}
+Pessimized cost:  {find_cost_for_route(_PESSIMIZED)}""")

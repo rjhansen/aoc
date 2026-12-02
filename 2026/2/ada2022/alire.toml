@@ -1,0 +1,12 @@
+name = "aoc_2026_2"
+description = "Ada testing"
+version = "0.1.0-dev"
+
+authors = ["Robert J. Hansen"]
+maintainers = ["Robert J. Hansen <rjh@sixdemonbag.org>"]
+maintainers-logins = ["rjhansen"]
+licenses = "Apache-2.0"
+website = ""
+tags = []
+
+executables = ["aoc_2026_2"]
